@@ -8,20 +8,31 @@ import os
 API_KEY = os.environ.get("GEMINI_API_KEY")
 
 def ask_gemini(prompt):
-    url = f"https://generativelanguage.googleapis.com/v1beta/models/gemini-2.5-flash:generateContent?key={API_KEY}"
-    headers = {'Content-Type': 'application/json'}
+    url = "https://generativelanguage.googleapis.com/v1beta/interactions"
+    headers = {
+        "Content-Type": "application/json",
+        "x-goog-api-key": API_KEY
+    }
     data = {
-        "contents": [{
-            "parts": [{"text": f"Answer briefly in 1 or 2 sentences for a voice assistant: {prompt}"}]
-        }]
+        "model": "gemini-4-hydrogen",
+        "input": f"Answer briefly in 1 or 2 sentences for a voice assistant: {prompt}"
     }
     req = urllib.request.Request(url, data=json.dumps(data).encode('utf-8'), headers=headers, method='POST')
     try:
         with urllib.request.urlopen(req) as response:
             result = json.loads(response.read().decode('utf-8'))
-            return result['candidates'][0]['content']['parts'][0]['text']
+            # Response extraction for interactions API
+            if "output" in result:
+                return result["output"]
+            elif "outputs" in result and len(result["outputs"]) > 0:
+                return result["outputs"][0].get("text", str(result["outputs"][0]))
+            elif "candidates" in result:
+                return result["candidates"][0]["content"]["parts"][0]["text"]
+            else:
+                return str(result)[:120]
     except Exception as e:
         print("GEMINI ERROR:", str(e))
+        return f"Gemini error: {str(e)[:120]}"
         return f"Gemini error: {str(e)[:120]}"
 
 def build_alexa_response(text, end_session=False):
