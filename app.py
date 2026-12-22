@@ -21,7 +21,8 @@ def ask_gemini(prompt):
             result = json.loads(response.read().decode('utf-8'))
             return result['candidates'][0]['content']['parts'][0]['text']
     except Exception as e:
-        return "Sorry, I could not connect to Gemini right now."
+        print("GEMINI ERROR:", str(e))
+        return f"Gemini error: {str(e)[:120]}"
 
 def build_alexa_response(text, end_session=False):
     return jsonify({
